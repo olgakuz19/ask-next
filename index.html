@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://api.anthropic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net blob: data:; style-src 'self'">
+<title>Ask Next: live call assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Ask Next</h1>
+  <span id="modelStatus">Loading the speech model...</span>
+  <span id="cost" hidden>Cost so far: <b id="costValue">$0.00</b></span>
+</header>
+
+<div id="banner" class="banner" role="alert" hidden></div>
+
+<main id="setup">
+  <p class="lead">Listens to your call and shows you what to ask next. For people who talk to engineers and are not engineers.</p>
+
+  <label>Kind of call
+    <select id="callType">
+      <option value="intake">Hiring manager intake</option>
+      <option value="screen">Candidate screen</option>
+      <option value="demo">Vendor or tool demo</option>
+      <option value="networking">Networking chat</option>
+      <option value="general">Something else</option>
+    </select>
+  </label>
+  <label>Who are you meeting, and about what?
+    <textarea id="context" rows="2" placeholder="Example: an engineering lead, about the new role on their team"></textarea>
+  </label>
+  <label>What do you want to find out? One per line.
+    <textarea id="goals" rows="5" placeholder="Why is the role open?&#10;What must the person know on day one?"></textarea>
+  </label>
+
+  <div class="row">
+    <label>Claude model
+      <select id="model">
+        <option value="claude-haiku-5-5">Budget (Haiku 5.5)</option>
+        <option value="claude-sonnet-5-5">Higher quality (Sonnet 5.5)</option>
+      </select>
+    </label>
+    <label>Speech model
+      <select id="speech">
+        <option value="onnx-community/whisper-base.en">Better words, English</option>
+        <option value="onnx-community/whisper-tiny.en">Faster, for a slower computer</option>
+      </select>
+    </label>
+  </div>
+
+  <label>Your Claude API key
+    <input id="apiKey" type="password" autocomplete="off" spellcheck="false">
+  </label>
+  <label class="check"><input id="remember" type="checkbox"> Remember the key in this browser. Leave off on a shared computer.</label>
+
+  <div class="note">
+    <p><b>Tell the people on the call that an assistant is listening.</b> Some places require everyone to agree. Check your company's rules too.</p>
+    <p>When the browser asks what to share:<br>
+      Teams in the browser: pick the Teams tab and turn on <b>Share tab audio</b>.<br>
+      Teams desktop app (Windows): pick <b>Entire screen</b> and turn on <b>Share system audio</b>.</p>
+    <p>Speech is turned into text on your computer. The text and your notes above go to Claude.</p>
+  </div>
+
+  <button id="start" class="primary">Start listening</button>
+</main>
+
+<main id="live" hidden>
+  <div class="toolbar">
+    <button id="now" class="primary">Give me one now</button>
+    <button id="rescue">Rescue me</button>
+    <button id="stop">End call</button>
+    <span class="meter">Them <i><b id="themBar"></b></i></span>
+    <span class="meter">You <i><b id="youBar"></b></i></span>
+    <span id="status"></span>
+  </div>
+  <p id="rescueLine" class="rescue" hidden></p>
+
+  <div class="columns">
+    <div>
+      <h2>Ask next</h2>
+      <ul id="questions" class="questions"></ul>
+      <h2>In plain English</h2>
+      <ul id="terms"></ul>
+    </div>
+    <div>
+      <h2>Still to find out</h2>
+      <ul id="goalList"></ul>
+      <h2>Promises</h2>
+      <ul id="promises"></ul>
+      <h2>So far</h2>
+      <ul id="summary"></ul>
+    </div>
+  </div>
+
+  <details>
+    <summary>What was heard</summary>
+    <div id="transcript"></div>
+  </details>
+</main>
+
+<main id="after" hidden>
+  <h2>Recap</h2>
+  <div id="recap">Writing the recap...</div>
+  <h2>Follow up email draft</h2>
+  <p>Edit it and send it yourself. Nothing is sent from here.</p>
+  <textarea id="email" rows="14"></textarea>
+  <div class="toolbar">
+    <button id="copyEmail">Copy email</button>
+    <button id="download">Download notes and transcript</button>
+    <button id="retry" hidden>Try the recap again</button>
+    <button id="again">New call</button>
+  </div>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
