@@ -2,6 +2,8 @@
 
 A live call assistant that runs in your browser, for people who talk to engineers and are not engineers.
 
+Open it here: https://olgakuz19.github.io/ask-next/
+
 While you are on a call it shows:
 
 1. Up to three questions you can ask next, in plain spoken words
