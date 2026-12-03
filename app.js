@@ -1,5 +1,6 @@
 import { startCapture } from "./audio.js";
 import { liveUpdate, writeRecap } from "./claude.js";
+import { openStream } from "./deepgram.js";
 
 const CHECK_EVERY_MS = 20000;
 const MAX_QUESTIONS = 3;
@@ -42,12 +43,24 @@ function fill(list, lines, empty) {
   list.replaceChildren(...(lines.length ? lines : [empty]).map(line => element("li", line)));
 }
 
+const usingDeepgram = () => $("speech").value === "deepgram";
+
 function loadSpeechModel() {
   worker?.terminate();
+  worker = null;
   for (const segment of pending.values()) segment.done();
   pending.clear();
   modelReady = false;
   modelFailed = false;
+  $("deepgramField").hidden = !usingDeepgram();
+  $("speechNote").textContent = usingDeepgram()
+    ? "The call audio is sent to Deepgram to be turned into text. The text and your notes above go to Claude."
+    : "Speech is turned into text on your computer. The text and your notes above go to Claude.";
+  if (usingDeepgram()) {
+    modelReady = true;
+    $("modelStatus").textContent = "Speech goes to Deepgram, no download needed";
+    return;
+  }
   $("modelStatus").textContent = "Loading the speech model...";
   worker = new Worker("transcribe-worker.js", { type: "module" });
   const failed = message => {
@@ -86,15 +99,31 @@ function heard(id, text) {
   if (!segment) return;
   pending.delete(id);
   const { current, who, at } = segment;
-  if (current === call && text && !NOISE.test(text)) {
-    current.lines.push({ who, at, text });
-    current.lines.sort((a, b) => a.at - b.at);
-    current.fresh = true;
-    renderTranscript();
-    maybeCheck();
-  }
+  if (text && !NOISE.test(text)) addLine(current, who, text, at);
   segment.done();
   updateStatus();
+}
+
+function addLine(current, who, text, at) {
+  if (current !== call) return;
+  current.lines.push({ who, at, text });
+  current.lines.sort((a, b) => a.at - b.at);
+  current.fresh = true;
+  renderTranscript();
+  maybeCheck();
+}
+
+function openStreams(current, key) {
+  const open = who => openStream(key, {
+    onText: (text, at) => addLine(current, who, text, at),
+    onCost: amount => {
+      if (current === call) addCost(amount);
+    },
+    onFail: () => {
+      if (current === call) banner("Deepgram is not connecting. Check the Deepgram key and credit, or your network may be blocking it. Then end the call and start again.");
+    }
+  });
+  return { them: open("them"), you: open("you") };
 }
 
 function updateStatus() {
@@ -103,6 +132,7 @@ function updateStatus() {
   const behind = waiting.length ? Math.round((Date.now() - Math.min(...waiting.map(s => s.at))) / 1000) : 0;
   let text = call.thinking ? "Thinking of questions..." : "Listening";
   if (!modelReady) text = "Waiting for the speech model. Sound is being kept.";
+  else if (call.streams && !(call.streams.them.connected() && call.streams.you.connected())) text = "Not connected to Deepgram yet.";
   else if (behind > 20) text = `Transcription is ${behind} seconds behind. Try the faster speech model next time.`;
   $("status").textContent = text;
 }
@@ -258,6 +288,8 @@ async function start() {
   banner("");
   const apiKey = $("apiKey").value.trim();
   if (!apiKey) return banner("Enter your Claude API key first.");
+  const deepgramKey = usingDeepgram() ? $("deepgramKey").value.trim() : "";
+  if (usingDeepgram() && !deepgramKey) return banner("Enter your Deepgram API key first.");
   if (modelFailed) loadSpeechModel();
 
   const setup = {
@@ -276,6 +308,7 @@ async function start() {
   try {
     current.capture = await startCapture({
       onSegment: segment => transcribe(current, segment),
+      onChunk: deepgramKey ? (who, chunk) => current.streams?.[who].send(chunk) : null,
       onLevel: level,
       onEnded: () => end()
     });
@@ -290,10 +323,13 @@ async function start() {
 
   call = current;
   const storage = $("remember").checked ? localStorage : sessionStorage;
-  localStorage.removeItem("apiKey");
-  sessionStorage.removeItem("apiKey");
-  storage.setItem("apiKey", apiKey);
+  for (const [name, value] of [["apiKey", apiKey], ["deepgramKey", $("deepgramKey").value.trim()]]) {
+    localStorage.removeItem(name);
+    sessionStorage.removeItem(name);
+    if (value) storage.setItem(name, value);
+  }
   $("cost").hidden = true;
+  if (deepgramKey) current.streams = openStreams(current, deepgramKey);
   $("rescueLine").hidden = true;
   $("transcript").replaceChildren();
   show("live");
@@ -311,6 +347,7 @@ async function end() {
   $("recap").textContent = "Finishing the transcript...";
   $("retry").hidden = true;
   await Promise.all([...pending.values()].filter(s => s.current === current).map(s => s.finished));
+  if (current.streams) await Promise.all([current.streams.them.finish(), current.streams.you.finish()]);
   current.ended = true;
   if (current === call) await recap();
 }
@@ -361,9 +398,11 @@ function download() {
 }
 
 $("start").onclick = start;
-$("apiKey").onkeydown = event => {
-  if (event.key === "Enter" && !$("start").disabled) start();
-};
+for (const id of ["apiKey", "deepgramKey"]) {
+  $(id).onkeydown = event => {
+    if (event.key === "Enter" && !$("start").disabled) start();
+  };
+}
 $("stop").onclick = end;
 $("now").onclick = () => check(true);
 $("rescue").onclick = () => {
@@ -380,7 +419,10 @@ $("again").onclick = () => {
   $("cost").hidden = true;
   show("setup");
 };
-$("speech").onchange = loadSpeechModel;
+$("speech").onchange = () => {
+  localStorage.setItem("speech", $("speech").value);
+  loadSpeechModel();
+};
 window.addEventListener("beforeunload", event => {
   if (call) event.preventDefault();
 });
@@ -388,4 +430,7 @@ window.addEventListener("beforeunload", event => {
 const savedKey = localStorage.getItem("apiKey");
 $("apiKey").value = savedKey || sessionStorage.getItem("apiKey") || "";
 $("remember").checked = Boolean(savedKey);
+$("deepgramKey").value = localStorage.getItem("deepgramKey") || sessionStorage.getItem("deepgramKey") || "";
+const savedSpeech = localStorage.getItem("speech");
+if ([...$("speech").options].some(o => o.value === savedSpeech)) $("speech").value = savedSpeech;
 loadSpeechModel();

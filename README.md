@@ -19,6 +19,7 @@ There is also a "Rescue me" button with a safe sentence for when you stumble, a 
 1. Chrome or Edge on a computer. Hearing a desktop meeting app needs Windows.
 2. A Claude API key. You pay Anthropic for what you use. It is separate from a Claude subscription.
 3. A headset or speakers, and a microphone.
+4. Optional: a Deepgram API key, if turning speech into text on your own computer is too slow.
 
 ## How to use it
 
@@ -33,13 +34,17 @@ There is also a "Rescue me" button with a safe sentence for when you stumble, a 
 
 The first visit downloads a speech model, so open the page a few minutes before your call.
 
+## If your computer slows down
+
+Change Speech model to Deepgram online and paste a Deepgram API key. Deepgram then does the speech to text instead of your computer. It is a paid service that you sign up for yourself at deepgram.com. The page remembers this choice, so it skips the download next time.
+
 ## Where your information goes
 
-1. Speech is turned into text on your own computer. The audio is not uploaded.
+1. By default, speech is turned into text on your own computer and the audio is not uploaded. If you choose Deepgram online, the call audio, yours and theirs, is sent to Deepgram.
 2. The transcript and the notes you typed are sent to Anthropic so Claude can suggest questions.
-3. Your API key stays in your browser. It is kept for the tab only, unless you tick Remember.
+3. Your API keys stay in your browser and are sent only to the service they belong to. They are kept for the tab only, unless you tick Remember.
 4. The page loads its libraries from cdn.jsdelivr.net and the speech model from Hugging Face.
-5. Nothing is saved after you close the page, except a key you asked it to remember and files you download.
+5. The page saves nothing after you close it, except your speech model choice if you changed it, keys you asked it to remember and files you download. Anthropic and Deepgram handle what you send them under their own terms.
 
 ## Please use it honestly
 

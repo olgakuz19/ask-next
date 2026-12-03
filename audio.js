@@ -4,6 +4,8 @@ const MAX_BLOCKS = 100;
 const MIN_VOICED_BLOCKS = 4;
 const LEAD_BLOCKS = 3;
 
+const loudness = block => Math.sqrt(block.reduce((sum, v) => sum + v * v, 0) / block.length);
+
 function segmenter(threshold, onSegment) {
   let lead = [];
   let blocks = [];
@@ -27,7 +29,7 @@ function segmenter(threshold, onSegment) {
   }
 
   function push(block) {
-    const level = Math.sqrt(block.reduce((sum, v) => sum + v * v, 0) / block.length);
+    const level = loudness(block);
     const speaking = level > threshold;
     if (!blocks.length) {
       if (!speaking) {
@@ -49,7 +51,7 @@ function segmenter(threshold, onSegment) {
   return { push, flush };
 }
 
-export async function startCapture({ onSegment, onLevel, onEnded }) {
+export async function startCapture({ onSegment, onChunk, onLevel, onEnded }) {
   if (!navigator.mediaDevices?.getDisplayMedia) {
     throw new Error("This browser cannot share sound. Use Chrome or Edge on a computer.");
   }
@@ -76,7 +78,11 @@ export async function startCapture({ onSegment, onLevel, onEnded }) {
     const parts = [["them", shared, 0.006], ["you", mic, 0.012]].map(([who, stream, threshold]) => {
       const cutter = segmenter(threshold, (audio, at) => onSegment({ who, audio, at }));
       const node = new AudioWorkletNode(context, "capture", { numberOfOutputs: 0 });
-      node.port.onmessage = event => onLevel(who, cutter.push(event.data));
+      node.port.onmessage = ({ data }) => {
+        if (!onChunk) return onLevel(who, cutter.push(data));
+        onChunk(who, data);
+        onLevel(who, loudness(data));
+      };
       context.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
       return cutter;
     });

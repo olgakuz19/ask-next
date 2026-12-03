@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://api.anthropic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net blob: data:; style-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval' blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://api.anthropic.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net wss://api.deepgram.com blob: data:; style-src 'self'">
 <title>Ask Next: live call assistant</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -46,6 +46,7 @@
       <select id="speech">
         <option value="onnx-community/whisper-base.en">Better words, English</option>
         <option value="onnx-community/whisper-tiny.en">Faster, for a slower computer</option>
+        <option value="deepgram">Deepgram online: easy on your computer, paid</option>
       </select>
     </label>
   </div>
@@ -53,14 +54,17 @@
   <label>Your Claude API key
     <input id="apiKey" type="password" autocomplete="off" spellcheck="false">
   </label>
-  <label class="check"><input id="remember" type="checkbox"> Remember the key in this browser. Leave off on a shared computer.</label>
+  <label id="deepgramField" hidden>Your Deepgram API key
+    <input id="deepgramKey" type="password" autocomplete="off" spellcheck="false">
+  </label>
+  <label class="check"><input id="remember" type="checkbox"> Remember keys in this browser. Leave off on a shared computer.</label>
 
   <div class="note">
     <p><b>Tell the people on the call that an assistant is listening.</b> Some places require everyone to agree. Check your company's rules too.</p>
     <p>When the browser asks what to share:<br>
       Teams in the browser: pick the Teams tab and turn on <b>Share tab audio</b>.<br>
       Teams desktop app (Windows): pick <b>Entire screen</b> and turn on <b>Share system audio</b>.</p>
-    <p>Speech is turned into text on your computer. The text and your notes above go to Claude.</p>
+    <p id="speechNote">Speech is turned into text on your computer. The text and your notes above go to Claude.</p>
   </div>
 
   <button id="start" class="primary">Start listening</button>
