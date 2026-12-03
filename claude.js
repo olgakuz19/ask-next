@@ -8,7 +8,7 @@ const PRICES = {
 const CALL_TYPES = {
   intake: "The user is a recruiter taking a job intake from a hiring manager. Useful ground: why the role is open, what the person does day to day, must have versus nice to have skills, the team, the interview steps, the timeline.",
   screen: "The user is a recruiter screening a candidate. Useful ground: what the candidate personally built or owned, why they are looking, what they want next, availability. Never suggest questions about age, family, health, nationality, religion or other protected personal matters.",
-  demo: "The user is watching a vendor or tool demo. Useful ground: what problem it solves, what it cannot do, price, setup effort, data privacy, who else uses it.",
+  demo: "The user is in a live product demo or training. A technical representative is showing a tool on their screen, which you cannot see, and the user wants to learn to use it really well. Ask what a sharp power user would ask about the exact feature being explained right now: how it decides or ranks results, how to narrow them to only the strongest, which settings or filters control it, what it misses or gets wrong, how to check why a result appeared, and the best way to use it in daily work. Use your own knowledge of the product to make questions specific, but never state as fact something the representative did not say.",
   networking: "The user is in a relaxed networking chat. Suggest warm, curious questions about the other person's work and choices.",
   general: "The user is in a work conversation."
 };
@@ -53,7 +53,7 @@ const LIVE_RULES = `You help the user during a live call. They are not an engine
 ${SHARED_RULES}
 
 Return:
-questions: zero to two NEW questions worth asking right now, each one sentence of at most 18 words, built on a specific thing Them just said or on a goal still open. Return an empty list if nothing new is worth asking. Do not repeat a question already shown or one the user already asked.
+questions: zero to two NEW questions worth asking right now, each one sentence of at most 22 words. Build them on what is in just_said: name the feature, tool or idea being talked about, so the question could not be asked in any other call. Never return a generic interview question such as asking for an example, why something was done that way, or to explain it to a beginner. Use a goal still open when it fits the current topic. If only the user has spoken, build on what the user said. Return an empty list if nothing new is worth asking. Do not repeat a question already shown or one the user already asked.
 terms: technical words or acronyms Them used that are not yet explained, each with a one sentence everyday meaning. Usually zero to two.
 answered_goals: the numbers of the goals the conversation has now answered.
 new_promises: commitments or agreed next steps not already listed, saying who does what and by when if said.
@@ -114,9 +114,16 @@ async function ask({ apiKey, model, system, content, schema, maxTokens, onCost }
 }
 
 export function liveUpdate({ apiKey, model, setup, transcript, shown, terms, promises, forced, onCost }) {
-  const content = `<transcript>
-${transcript}
-</transcript>
+  const lines = transcript.split("\n");
+  let from = lines.length - 1;
+  for (let size = lines[from].length; from > 0 && size < 1500; size += lines[from].length) from -= 1;
+  const content = `<earlier_in_the_call>
+${lines.slice(0, from).join("\n") || "nothing"}
+</earlier_in_the_call>
+
+<just_said>
+${lines.slice(from).join("\n")}
+</just_said>
 
 Questions already shown:
 ${shown.join("\n") || "none"}
@@ -125,7 +132,7 @@ Terms already explained:
 ${terms.join(", ") || "none"}
 
 Promises already listed:
-${promises.join("\n") || "none"}${forced ? "\n\nThe user is stuck and pressed the button: return at least one question now, even if the conversation has been quiet." : ""}`;
+${promises.join("\n") || "none"}${forced ? "\n\nThe user is stuck and pressed the button: return at least one question now about the topic in just_said, even if the conversation has been quiet." : ""}`;
   return ask({ apiKey, model, system: `${LIVE_RULES}\n\n${setupText(setup)}`, content, schema: LIVE_SCHEMA, maxTokens: 2000, onCost });
 }
 

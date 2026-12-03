@@ -12,7 +12,7 @@ While you are on a call it shows:
 4. Promises and next steps
 5. A short running summary
 
-There is also a "Rescue me" button with a safe sentence for when you stumble, a cost meter, and after the call a recap with a follow up email draft.
+There is also a "Give me one now" button, a cost meter, and after the call a recap with a follow up email draft.
 
 ## What you need
 

@@ -2,16 +2,8 @@ import { startCapture } from "./audio.js";
 import { liveUpdate, writeRecap } from "./claude.js";
 import { openStream } from "./deepgram.js";
 
-const CHECK_EVERY_MS = 20000;
+const CHECK_EVERY_MS = 10000;
 const MAX_QUESTIONS = 3;
-const RESCUE_LINES = [
-  "Can you give me an example of that?",
-  "Could you explain that the way you would to someone new?",
-  "What made you do it that way?",
-  "What was the hardest part?",
-  "Let me make sure I got that. Can you say the main point again?",
-  "What should I be asking that I haven't asked?"
-];
 const NOISE = /^[\s.,!?]*(\[[^\]]*\]|\([^)]*\)|you|thank you|thanks for watching|bye)?[\s.,!?]*$/i;
 
 const $ = id => document.getElementById(id);
@@ -19,7 +11,6 @@ let call = null;
 let worker = null;
 let modelReady = false;
 let modelFailed = false;
-let rescueIndex = 0;
 const pending = new Map();
 let nextSegment = 1;
 
@@ -163,7 +154,6 @@ function explain(error) {
 function maybeCheck() {
   if (!call || call.ended || call.blocked || call.thinking || !call.fresh) return;
   if (Date.now() - call.checkedAt < CHECK_EVERY_MS) return;
-  if (!call.lines.some(l => l.who === "them")) return;
   check(false);
 }
 
@@ -330,7 +320,6 @@ async function start() {
   }
   $("cost").hidden = true;
   if (deepgramKey) current.streams = openStreams(current, deepgramKey);
-  $("rescueLine").hidden = true;
   $("transcript").replaceChildren();
   show("live");
   render();
@@ -405,10 +394,6 @@ for (const id of ["apiKey", "deepgramKey"]) {
 }
 $("stop").onclick = end;
 $("now").onclick = () => check(true);
-$("rescue").onclick = () => {
-  $("rescueLine").textContent = RESCUE_LINES[rescueIndex++ % RESCUE_LINES.length];
-  $("rescueLine").hidden = false;
-};
 $("retry").onclick = recap;
 $("copyEmail").onclick = () => navigator.clipboard.writeText($("email").value)
   .catch(() => banner("Could not copy. Select the text and copy it yourself."));
