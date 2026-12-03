@@ -34,6 +34,24 @@ There is also a "Give me one now" button, a cost meter, and after the call a rec
 
 The first visit downloads a speech model, so open the page a few minutes before your call.
 
+## Using it for recruiting calls
+
+Keep the transcript: it is not saved automatically. After each call, click End call, wait for the recap, then click Download notes and transcript. The file holds the recap, the email draft and the transcript. If you close the page or start a new call without downloading, it is gone.
+
+Pick the kind of call:
+
+1. Talking with a candidate: Candidate screen. Questions lean toward what the person built or owned, why they are looking and what they want next.
+2. Talking with a hiring manager: Hiring manager intake. Questions lean toward why the role is open, the work, the must have skills, the team and the interview steps.
+3. Learning a tool from its vendor: Product demo or training.
+
+For better technology questions, paste the job description under Who are you meeting, and list the skills you want to check under What do you want to find out.
+
+Ask permission at the start of the call. For example: "I use an assistant that transcribes our call so I can take better notes. Is that okay with you?" If the other person says no, end the call in Ask Next.
+
+The page hears calls that play through your computer, such as Teams or a meeting in a browser tab. It cannot hear the other side of a call on your cell phone.
+
+Candidate information is sensitive. Check your company's rules, and look after any transcript you download.
+
 ## If your computer slows down
 
 Change Speech model to Deepgram online and paste a Deepgram API key. Deepgram then does the speech to text instead of your computer. It is a paid service that you sign up for yourself at deepgram.com. The page remembers this choice, so it skips the download next time.
