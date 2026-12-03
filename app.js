@@ -25,6 +25,7 @@ let nextSegment = 1;
 function banner(message) {
   $("banner").textContent = message;
   $("banner").hidden = !message;
+  if (message) $("banner").scrollIntoView({ block: "nearest" });
 }
 
 function show(view) {
@@ -360,6 +361,9 @@ function download() {
 }
 
 $("start").onclick = start;
+$("apiKey").onkeydown = event => {
+  if (event.key === "Enter" && !$("start").disabled) start();
+};
 $("stop").onclick = end;
 $("now").onclick = () => check(true);
 $("rescue").onclick = () => {
